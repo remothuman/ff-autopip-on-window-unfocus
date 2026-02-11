@@ -1,4 +1,4 @@
-const WINDOW_UNFOCUS_CHECK_DELAY_MS = 90;
+const WINDOW_UNFOCUS_CHECK_DELAY_MS = 45;
 const HELPER_TAB_URL = "about:blank";
 
 let lastFocusedWindowId = null;

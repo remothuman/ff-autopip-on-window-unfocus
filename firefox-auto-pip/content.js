@@ -1,5 +1,5 @@
-const LOCAL_UNFOCUS_DEBOUNCE_MS = 40;
-const MIN_ATTEMPT_GAP_MS = 300;
+const LOCAL_UNFOCUS_DEBOUNCE_MS = 20;
+const MIN_ATTEMPT_GAP_MS = 150;
 
 let localUnfocusTimer = null;
 let lastPiPAttemptTs = 0;
