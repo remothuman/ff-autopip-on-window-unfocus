@@ -1,0 +1,25 @@
+{
+  "manifest_version": 2,
+  "name": "Auto PiP On Unfocus",
+  "version": "1.0.0",
+  "description": "Automatically enters Picture-in-Picture when Firefox loses focus.",
+  "permissions": [
+    "tabs"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
