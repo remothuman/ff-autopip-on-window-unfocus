@@ -2,6 +2,19 @@
 
 This extension automatically tries to enter Picture-in-Picture for the active tab's video when Firefox loses focus.
 
+## Build distributable `.xpi`
+
+From `firefox-auto-pip/` run:
+
+```bash
+./build.sh
+```
+
+Output:
+
+- `dist/auto-pip-on-unfocus-<version>.xpi`
+- `dist/auto-pip-on-unfocus-<version>.xpi.sha256`
+
 ## Install (temporary, for testing)
 
 1. Open `about:debugging#/runtime/this-firefox`.
