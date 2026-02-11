@@ -1,11 +1,12 @@
 const WINDOW_UNFOCUS_CHECK_DELAY_MS = 45;
-const HELPER_TAB_URL = "about:blank";
+const HELPER_TAB_PATH = "helper.html";
 
 let lastFocusedWindowId = null;
 let unfocusTimer = null;
 
 // windowId -> { sourceTabId, helperTabId }
 const helperTabsByWindowId = new Map();
+const pipTabIds = new Set();
 
 async function anyFirefoxWindowFocused() {
   try {
@@ -60,9 +61,13 @@ async function createHelperTabSwitch(targetTab) {
 
   let helperTab = null;
   try {
+    const sourceTitle =
+      typeof targetTab.title === "string" ? targetTab.title : "";
     const createDetails = {
       windowId: targetTab.windowId,
-      url: HELPER_TAB_URL,
+      url: `${browser.runtime.getURL(HELPER_TAB_PATH)}?title=${encodeURIComponent(
+        sourceTitle
+      )}`,
       active: true
     };
     if (typeof targetTab.index === "number") {
@@ -114,6 +119,10 @@ async function cleanupHelpersOnFocus(focusedWindowId) {
 }
 
 async function triggerPiPForWindow(windowId) {
+  if (pipTabIds.size > 0) {
+    return;
+  }
+
   const activeTab = await getTargetTab(windowId);
   if (!activeTab || !activeTab.id) {
     return;
@@ -135,8 +144,46 @@ async function triggerPiPForWindow(windowId) {
   }
 }
 
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (!message || typeof message.type !== "string") {
+    return undefined;
+  }
+
+  if (message.type === "AUTO_PIP_HAS_ACTIVE_SESSION") {
+    return Promise.resolve(pipTabIds.size > 0);
+  }
+
+  if (message.type === "AUTO_PIP_IS_ACTIVE_TAB") {
+    if (!sender || !sender.tab || typeof sender.tab.id !== "number") {
+      return Promise.resolve(false);
+    }
+
+    return browser.tabs
+      .get(sender.tab.id)
+      .then((tab) => !!(tab && tab.active))
+      .catch(() => false);
+  }
+
+  if (message.type === "AUTO_PIP_PIP_STATE") {
+    if (!sender || !sender.tab || typeof sender.tab.id !== "number") {
+      return undefined;
+    }
+
+    if (message.active) {
+      pipTabIds.add(sender.tab.id);
+    } else {
+      pipTabIds.delete(sender.tab.id);
+    }
+    return undefined;
+  }
+
+  return undefined;
+});
+
 browser.tabs.onRemoved.addListener((tabId) => {
-  for (const [windowId, state] of helperTabsByWindowId.entries()) {
+  pipTabIds.delete(tabId);
+
+      for (const [windowId, state] of helperTabsByWindowId.entries()) {
     if (state.helperTabId === tabId || state.sourceTabId === tabId) {
       helperTabsByWindowId.delete(windowId);
     }

@@ -46,8 +46,41 @@ function pickBestVideo() {
   return candidates[0];
 }
 
+async function hasActivePiPSession() {
+  try {
+    return !!(await browser.runtime.sendMessage({ type: "AUTO_PIP_HAS_ACTIVE_SESSION" }));
+  } catch (_err) {
+    return false;
+  }
+}
+
+async function isCurrentTabActive() {
+  try {
+    return !!(await browser.runtime.sendMessage({ type: "AUTO_PIP_IS_ACTIVE_TAB" }));
+  } catch (_err) {
+    return false;
+  }
+}
+
+function reportPiPState(active) {
+  void browser.runtime
+    .sendMessage({ type: "AUTO_PIP_PIP_STATE", active })
+    .catch(() => undefined);
+}
+
 async function requestAutoPiP(trigger) {
   logAutoPiP("request-start", { trigger });
+
+  const tabIsActive = await isCurrentTabActive();
+  if (!tabIsActive) {
+    logAutoPiP("skip", "tab-not-active");
+    return { ok: false, hasCandidate: false, reason: "tab-not-active" };
+  }
+
+  if (await hasActivePiPSession()) {
+    logAutoPiP("skip", "pip-already-active");
+    return { ok: true, hasCandidate: false, reason: "pip-already-active" };
+  }
 
   const video = pickBestVideo();
   if (!video) {
@@ -75,6 +108,7 @@ async function requestAutoPiP(trigger) {
   try {
     logAutoPiP("calling requestPictureInPicture");
     await video.requestPictureInPicture();
+    reportPiPState(true);
     logAutoPiP("success", "entered-pip");
     return { ok: true, hasCandidate: true, reason: "entered-pip" };
   } catch (err) {
@@ -115,5 +149,21 @@ browser.runtime.onMessage.addListener((message) => {
   }
   return undefined;
 });
+
+document.addEventListener(
+  "enterpictureinpicture",
+  () => {
+    reportPiPState(true);
+  },
+  true
+);
+
+document.addEventListener(
+  "leavepictureinpicture",
+  () => {
+    reportPiPState(false);
+  },
+  true
+);
 
 logAutoPiP("content-script-loaded", { url: location.href });
